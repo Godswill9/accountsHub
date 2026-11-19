@@ -88,7 +88,7 @@ export const WhyUs = () => (
   </section>
 );
 
-const FAQS = [
+export const FAQS = [
   { q: "How do I receive my account?", a: "After you pay, an order chat opens with the seller. The seller sends the account details there, and you can ask them questions in the same chat." },
   { q: "What if the account doesn't work?", a: "Don't confirm delivery. Message the seller in the order chat or open a support ticket. Sellers are only paid after you confirm." },
   { q: "How do I pay?", a: "Fund your wallet by card (Flutterwave) or crypto, then buy instantly from your balance." },

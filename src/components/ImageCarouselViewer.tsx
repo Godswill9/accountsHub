@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 
 // Thumbnail strip + full-screen viewer. In the viewer you can move between images (arrows, keyboard,
@@ -42,12 +43,13 @@ export default function ImageCarouselViewer({ images }: { images: string[] }) {
       </div>
 
       {/* Full-screen viewer */}
-      {index !== null && (
+      {/* Portal to <body> so it covers the sticky header too (it shares z-50 and wins otherwise). */}
+      {index !== null && createPortal(
         <div
           role="dialog"
           aria-modal="true"
           aria-label={`Screenshot ${index + 1} of ${count}`}
-          className="fixed inset-0 z-50 bg-black/85 flex flex-col items-center justify-center p-4"
+          className="fixed inset-0 z-[100] bg-black/90 flex flex-col items-center justify-center p-4"
           onClick={() => setIndex(null)}
           onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
           onTouchEnd={(e) => {
@@ -97,7 +99,8 @@ export default function ImageCarouselViewer({ images }: { images: string[] }) {
               </div>
             </div>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

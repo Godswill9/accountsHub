@@ -1,91 +1,34 @@
-// import React, { useEffect, useState } from "react";
-// import { getPlatformImage } from "@/utils/platformImages";
-
-// export const RotatingWords = () => {
-//   const items = [
-//     { name: "Facebook", image: getPlatformImage("Facebook") },
-//     { name: "Twitter", image: getPlatformImage("Twitter") },
-//     { name: "Instagram", image: getPlatformImage("Instagram") },
-//     { name: "LinkedIn", image: getPlatformImage("LinkedIn") },
-//     { name: "Snapchat", image: getPlatformImage("Snapchat") },
-//     { name: "YouTube", image: getPlatformImage("YouTube") },
-//     { name: "Pinterest", image: getPlatformImage("Pinterest") },
-//     { name: "Reddit", image: getPlatformImage("Reddit") },
-//     { name: "Tumblr", image: getPlatformImage("Tumblr") },
-//   ];
-
-//   const [index, setIndex] = useState(0);
-
-//   useEffect(() => {
-//     const interval = setInterval(() => {
-//       setIndex((prev) => ((prev + 1) % items.length));
-//     }, 2000);
-//     return () => clearInterval(interval);
-//   }, []);
-
-//   return (
-//     <div className="w-56 h-16 rounded-[1.25rem] bg-[#f0f0f3] shadow-neumorphic overflow-hidden relative mx-auto flex items-center justify-center">
-//       <div
-//         className="flex flex-col transition-transform duration-700 ease-in-out"
-//         style={{ transform: `translateY(-${index * 4}rem)` }}
-//       >
-//         {items.map((item, i) => (
-//           <div
-//             key={i}
-//             className="h-16 flex items-center justify-center gap-3 text-gray-700 text-lg font-semibold"
-//           >
-//             <div className="w-10 h-10 rounded-full shadow-inner bg-white flex items-center justify-center">
-//               <img src={item.image} alt={item.name} className="w-7 h-7" />
-//             </div>
-//             {item.name}
-//           </div>
-//         ))}
-//       </div>
-//     </div>
-//   );
-// };
-
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { getPlatformImage } from "@/utils/platformImages";
 
-export const RotatingWords = () => {
-  const items = [
-    { name: "Facebook", image: getPlatformImage("Facebook") },
-    { name: "Twitter", image: getPlatformImage("Twitter") },
-    { name: "Instagram", image: getPlatformImage("Instagram") },
-    { name: "LinkedIn", image: getPlatformImage("LinkedIn") },
-    { name: "Snapchat", image: getPlatformImage("Snapchat") },
-    { name: "YouTube", image: getPlatformImage("YouTube") },
-    { name: "Pinterest", image: getPlatformImage("Pinterest") },
-    { name: "Reddit", image: getPlatformImage("Reddit") },
-    { name: "Tumblr", image: getPlatformImage("Tumblr") },
-  ];
+// Platform name + logo that cycles inside the hero headline. Sized in em, so it matches the heading's font size.
+// Decorative only (the heading carries the real text for screen readers); stays still for reduced-motion users.
+const ITEMS = ["Instagram", "TikTok", "Facebook", "X", "YouTube", "Snapchat", "Telegram", "Gmail", "Discord", "Netflix", "LinkedIn", "Reddit"];
 
+export const RotatingWords = () => {
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setIndex((prev) => (prev + 1) % items.length);
-    }, 2000);
-    return () => clearInterval(interval);
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => setIndex((i) => (i + 1) % ITEMS.length), 2200);
+    return () => clearInterval(id);
   }, []);
 
   return (
-    <div className="h-16 overflow-hidden relative w-64">
-      <div
-        className="flex flex-col transition-transform duration-500 ease-in-out"
-        style={{ transform: `translateY(-${index * 4}rem)` }} // 4rem = height of each item
+    <span aria-hidden className="relative inline-block h-[1.2em] overflow-hidden align-bottom">
+      <span
+        className="flex flex-col transition-transform duration-500 ease-out"
+        style={{ transform: `translateY(-${index * 1.2}em)` }}
       >
-        {items.map((item, i) => (
-          <div
-            key={i}
-            className="h-16 flex items-center justify-center gap-4 text-yellow-300 text-3xl font-extrabold"
-          >
-            <img src={item.image} alt={item.name} className="w-10 h-10" />
-            {item.name}
-          </div>
+        {ITEMS.map((name) => (
+          <span key={name} className="flex h-[1.2em] items-center justify-center gap-[0.25em] whitespace-nowrap text-amber-300">
+            <span className="flex h-[0.9em] w-[0.9em] items-center justify-center rounded-[0.2em] bg-white p-[0.1em]">
+              <img src={getPlatformImage(name)} alt="" className="h-full w-full object-contain" />
+            </span>
+            {name}
+          </span>
         ))}
-      </div>
-    </div>
+      </span>
+    </span>
   );
 };

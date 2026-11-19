@@ -17,6 +17,7 @@ import { stripVTControlCharacters } from "node:util";
 import { authService } from "@/services/authService";
 import axios from "axios";
 import { redirect } from "react-router-dom";
+import { Pager, usePaged } from "@/components/Pager";
 
 const currencies = {
   // paystack: ["NGN", "USD", "GHS", "ZAR"], // Nigeria, Ghana, South Africa, USD (international cards only)
@@ -307,6 +308,7 @@ const getRate = async (from, to) => {
     }
   };
 
+  const pg = usePaged(transactions);
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
@@ -374,7 +376,7 @@ const getRate = async (from, to) => {
                   ) : (
                     <div className="divide-y">
                       {transactions.length > 0 ? (
-                        transactions.map((tx) => (
+                        pg.rows.map((tx) => (
                           <TransactionItem key={tx.id} transaction={tx} />
                         ))
                       ) : (
@@ -383,6 +385,7 @@ const getRate = async (from, to) => {
                           <p>No transactions yet</p>
                         </div>
                       )}
+                      <Pager {...pg} />
                     </div>
                   )}
                 </div>

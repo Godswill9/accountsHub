@@ -13,6 +13,7 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { authService } from "@/services/authService";
 import { useNavigate } from "react-router-dom";
+import { Pager, usePaged } from "@/components/Pager";
 
 const NotificationsPage: React.FC = () => {
   const [notifications, setNotifications] = useState([]);
@@ -85,6 +86,7 @@ const NotificationsPage: React.FC = () => {
     }
   };
 
+  const pg = usePaged(notifications);
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
@@ -126,7 +128,7 @@ const NotificationsPage: React.FC = () => {
                 No notifications found.
               </p>
             ) : (
-              notifications.map((notification) => (
+              pg.rows.map((notification) => (
                 <div
                   key={notification.id}
                   className="flex justify-between items-start py-4 gap-4"
@@ -157,6 +159,7 @@ const NotificationsPage: React.FC = () => {
                 </div>
               ))
             )}
+            <Pager {...pg} />
           </div>
         )}
       </main>

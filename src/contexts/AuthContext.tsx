@@ -134,11 +134,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       );
       const data = await response.json();
-      if (
-        data.message !== "Please log in again." ||
-        data.message !== "user not found" ||
-        data.message !== "incorrect password"
-      ) {
+      if (data.status === "success") {
         setUser(data.user); // set user
         setIsAuthenticated(true); // update authentication state
         localStorage.setItem("authToken", data.token);

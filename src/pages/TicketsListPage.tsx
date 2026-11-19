@@ -26,6 +26,7 @@ import { messageService } from "@/services//messageService";
 import { authService } from "@/services/authService";
 import { Skeleton } from "@/components/ui/skeleton";
 import Header from "@/components/Header";
+import { Pager, usePaged } from "@/components/Pager";
 
 interface Ticket {
   ticket_id: string;
@@ -147,6 +148,7 @@ useEffect(() => {
     }
   };
 
+  const pg = usePaged(tickets);
   return (
     <div className="min-h-screen flex flex-col">
       {/* <UserHeader /> */}
@@ -189,7 +191,7 @@ useEffect(() => {
           </div>
         ) : tickets.length > 0 ? (
           <div className="space-y-4">
-           {tickets.map((ticket) => {
+           {pg.rows.map((ticket) => {
   const unreadCount = unreadCounts[ticket.ticket_id] || 0;
 
   return (
@@ -257,6 +259,7 @@ useEffect(() => {
     </Card>
   );
 })}
+<Pager {...pg} />
 
           </div>
         ) : (

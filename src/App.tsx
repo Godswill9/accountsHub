@@ -21,6 +21,7 @@ import TicketsListPage from "./pages/TicketsListPage";
 import ChatPage from "./pages/ChatPage";
 import PaymentSuccessPage from "./pages/PaymentSuccessPage";
 import PaymentHistoryPage from "./pages/PaymentHistoryPage";
+import ProfilePage from "./pages/ProfilePage";
 import CreateCurrencyPayment from "./pages/CreateCurrencyPayment";
 import CreateCryptoPayment from "./pages/CreateCryptoPayment";
 import "./App.css";
@@ -137,6 +138,14 @@ const App = () => (
                 element={
                   <ProtectedRoute>
                     <PaymentHistoryPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/account"
+                element={
+                  <ProtectedRoute>
+                    <ProfilePage />
                   </ProtectedRoute>
                 }
               />

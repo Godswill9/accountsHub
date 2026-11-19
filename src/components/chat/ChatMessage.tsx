@@ -125,11 +125,17 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
           }, [content]);
 
           return imageSrc ? (
-            <img
-              src={imageSrc}
-              alt="Image loaded"
-              className="max-w-full rounded max-h-[400px] object-contain"
-            />
+            isImageUrl(imageSrc) ? (
+              <img
+                src={imageSrc}
+                alt="Image loaded"
+                className="max-w-full rounded max-h-[400px] object-contain"
+              />
+            ) : (
+              <a href={imageSrc} download="attachment" className="flex items-center gap-2 underline">
+                <FileText className="h-4 w-4" /> Download file
+              </a>
+            )
           ) : (
             <p>Loading image...</p>
           );

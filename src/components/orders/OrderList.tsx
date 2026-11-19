@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import axios from "axios";
 import { ChevronRight, MessageCircle, PackageOpen } from "lucide-react";
 import { getPlatformImage } from "@/utils/platformImages";
+import { Pager, usePaged } from "@/components/Pager";
 
 interface Order {
   amount: number;
@@ -34,6 +35,7 @@ const markSeen = (orderId: string) =>
   axios.put(`${import.meta.env.VITE_API_BASE_URL}/user-order-seen/${orderId}`, {}).catch(() => {});
 
 const OrderList: React.FC<OrderListProps> = ({ orders, messagesCount = {} }) => {
+  const pg = usePaged(orders);
   if (orders.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-center">
@@ -47,8 +49,9 @@ const OrderList: React.FC<OrderListProps> = ({ orders, messagesCount = {} }) => 
   }
 
   return (
+    <>
     <ul className="divide-y divide-slate-100">
-      {orders.map((order) => {
+      {pg.rows.map((order) => {
         const [platform, ...rest] = (order.item_name || "").split("/");
         const category = rest.join("/");
         const delivered = order.status === "pending" && (order as any).expected_completion_date;
@@ -88,7 +91,7 @@ const OrderList: React.FC<OrderListProps> = ({ orders, messagesCount = {} }) => 
                   {category || "Account"} · {qty} {qty === 1 ? "account" : "accounts"}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  {orderRef(order.order_id)} · {new Date(order.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+                  {orderRef(order.order_id)} · {new Date(order.created_at).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}
                 </p>
               </div>
 
@@ -107,6 +110,8 @@ const OrderList: React.FC<OrderListProps> = ({ orders, messagesCount = {} }) => 
         );
       })}
     </ul>
+    <Pager {...pg} />
+    </>
   );
 };
 

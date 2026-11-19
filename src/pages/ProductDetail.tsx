@@ -17,6 +17,7 @@ import { authService } from "@/services/authService";
 import { getPlatformImage } from "@/utils/platformImages";
 import ReactMarkdown from "react-markdown";
 import ImageCarouselViewer from "@/components/ImageCarouselViewer";
+import Seo, { SITE_URL } from "@/components/Seo";
 
 // Interface for PaymentDetails
 export interface PaymentDetails {
@@ -68,6 +69,8 @@ const ProductDetail = () => {
     const [isBanned, setIsBanned] = useState(false);
     const [showThankYou, setShowThankYou] = useState(false);
     const [loading, setLoading] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false); // "are you sure?" before the wallet is charged
+  const [balance, setBalance] = useState<number | null>(null);
   const navigate = useNavigate();
   // Purchase problems: a dialog with an optional next step (e.g. "Add funds") instead of a browser alert.
   const [notice, setNotice] = useState<{ title: string; message: string; action?: { label: string; to: string } } | null>(null);
@@ -150,7 +153,6 @@ const showOrderThankYouPopup = () => {
       // console.log(product);
       setsellerId(product.seller_id);
       settotalPriceValue(Number(product.price));
-      document.title = `${product.platform_name} | Digital Product`;
       // fetchImages(product.images || []); // Fetch images if available
       // console.log(images);
     } else {
@@ -167,6 +169,7 @@ const showOrderThankYouPopup = () => {
           // console.log(response);
           setUserId(response.id);
           setUserEmail(response.email);
+          if (response.wallet_balance != null) setBalance(Number(response.wallet_balance));
            if (response?.acc_status && response.acc_status !== "Okay") {
             setIsBanned(true);
           }
@@ -333,8 +336,36 @@ const showOrderThankYouPopup = () => {
       console.error("❌ Network error:", error.message);
     }
   }
+
+  const plainDescription = String(product?.description || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const productName = product ? `${product.platform_name} account${product.category ? ` – ${product.category}` : ""}` : "";
+  const seoDescription = product
+    ? `${productName} for $${product.price}. ${plainDescription || "Verified account from a vetted seller."} Pay by card or crypto; money held until you confirm delivery.`
+    : "";
+
   return (
     <div className="min-h-screen flex flex-col bg-white">
+      {product && (
+        <Seo
+          title={`Buy ${productName} | $${product.price} | AccountsHub`}
+          description={seoDescription}
+          jsonLd={{
+            "@context": "https://schema.org",
+            "@type": "Product",
+            name: productName,
+            description: plainDescription || seoDescription,
+            image: `${SITE_URL}/logo.png`,
+            category: product.category || undefined,
+            offers: {
+              "@type": "Offer",
+              price: Number(product.price).toFixed(2),
+              priceCurrency: "USD",
+              availability: product.stock_quantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+              url: `${SITE_URL}${window.location.pathname}`,
+            },
+          }}
+        />
+      )}
       <Header />
 
       <main className="flex-grow container mx-auto px-4 py-8">
@@ -558,8 +589,11 @@ const showOrderThankYouPopup = () => {
                       </div>
                     </div>
                     <button
-                      disabled={!product || product.stock_quantity <= 0}
-                      onClick={createPayment}
+                      disabled={!product || product.stock_quantity <= 0 || loading}
+                      onClick={() => {
+                        if (!userId || userId === " ") return createPayment(); // shows the "Log in to buy" notice
+                        setConfirmOpen(true);
+                      }}
                       className={`w-full py-3 px-6 rounded-md text-white font-semibold text-lg transition-all duration-300 ease-in-out transform ${
                         !product || product.stock_quantity <= 0
                           ? "bg-gray-400 cursor-not-allowed"
@@ -629,6 +663,47 @@ const showOrderThankYouPopup = () => {
 
 
       <Footer />
+
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent className="w-[90%] max-w-md rounded-xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm your purchase</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3 text-sm text-gray-600">
+                <p>
+                  <span className="font-medium text-gray-900">{product?.platform_name ? `${product.platform_name} account` : "This account"}</span> × {inputValue}
+                </p>
+                <div className="rounded-lg border bg-gray-50 divide-y">
+                  <div className="flex justify-between px-3 py-2"><span>Total</span><span className="font-semibold text-gray-900">${totalPriceValue.toFixed(2)}</span></div>
+                  {balance !== null && (
+                    <>
+                      <div className="flex justify-between px-3 py-2"><span>Wallet balance</span><span>${balance.toFixed(2)}</span></div>
+                      <div className="flex justify-between px-3 py-2"><span>Balance after</span>
+                        <span className={balance < totalPriceValue ? "text-red-600 font-medium" : ""}>${(balance - totalPriceValue).toFixed(2)}</span></div>
+                    </>
+                  )}
+                </div>
+                <p>
+                  {balance !== null && balance < totalPriceValue
+                    ? "Your wallet doesn't have enough for this order. Add funds first."
+                    : `$${totalPriceValue.toFixed(2)} will be deducted from your wallet. Do you want to proceed?`}
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            {balance !== null && balance < totalPriceValue ? (
+              <AlertDialogAction onClick={() => navigate("/wallet")}>Add funds</AlertDialogAction>
+            ) : (
+              <AlertDialogAction className="bg-green-600 hover:bg-green-700" disabled={loading}
+                onClick={() => { setConfirmOpen(false); createPayment(); }}>
+                Yes, pay ${totalPriceValue.toFixed(2)}
+              </AlertDialogAction>
+            )}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!notice} onOpenChange={(open) => !open && setNotice(null)}>
         <AlertDialogContent className="w-[90%] max-w-md rounded-xl">

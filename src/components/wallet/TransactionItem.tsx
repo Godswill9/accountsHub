@@ -25,10 +25,12 @@ const TransactionItem: React.FC<TransactionItemProps> = ({ transaction }) => {
     transfer: <ArrowDownLeft className="h-5 w-5 text-blue-500 rotate-90" />,
   };
 
-  const formattedDate = new Date(transaction.date).toLocaleDateString("en-US", {
+  const formattedDate = new Date(transaction.date).toLocaleString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
   });
 
   return (

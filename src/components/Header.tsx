@@ -10,6 +10,11 @@ import WalletButton from "./WalletButton";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { authService } from "@/services/authService";
+import { clearAuthStatus } from "@/pages/ProtectedRoute";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { getUserPayments } from '@/services/paymentService';
 import { ticketService } from "@/services/ticketService";
 import { messageService } from "@/services//messageService";
@@ -19,22 +24,35 @@ import {
 import { getOrders } from "@/services/orderService";
 import axios from "axios";
 
+// Remembered across page changes, so the header shows at once (no "Login / Sign up" flash, no empty badges)
+// and doesn't download everything again on every click.
+const HEADER_POLL_MS = 30000;
+const remembered = {
+  auth: false, firstName: "", userId: "", at: 0,
+  orders: [] as any[], payments: [] as any[], notifications: [] as any[],
+  messagesCount: {} as Record<string, number>, unreadCounts: {} as Record<string, number>,
+  banned: false, suspended: false, suspendedUntil: null as string | null,
+};
+
 const Header = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const navigate = useNavigate();
-  const [userId, setUserId] = useState('')
-  const [orders, setOrders] = useState([]);
-    const [payments, setPayments] = useState([]);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-const [notifications, setNotifications] = useState([]);
-const [allTIckets, setAllTickets] = useState([])
-  const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
-const totalUnread = Object.values(unreadCounts).reduce((sum, count) => sum + count, 0);
-const totalUnreadConversations = Object.keys(unreadCounts).length;
-const [accountBanStatus, setAccountBanStatus] = useState(false)
-const [accountSuspendedStatus,setAccountSuspendedStatus] = useState(false)
-const [suspendedUntil, setSuspendedUntil] = useState<string | null>(null)
-   const [messagesCount, setMessagesCount] = useState<Record<string, number>>({});
+  const [userId, setUserId] = useState(remembered.userId)
+  const [firstName, setFirstName] = useState(remembered.firstName)
+  const [orders, setOrders] = useState(remembered.orders);
+  const [payments, setPayments] = useState(remembered.payments);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(remembered.auth);
+  const [notifications, setNotifications] = useState(remembered.notifications);
+  const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>(remembered.unreadCounts);
+  const [accountBanStatus, setAccountBanStatus] = useState(remembered.banned)
+  const [accountSuspendedStatus, setAccountSuspendedStatus] = useState(remembered.suspended)
+  const [suspendedUntil, setSuspendedUntil] = useState<string | null>(remembered.suspendedUntil)
+  const [messagesCount, setMessagesCount] = useState<Record<string, number>>(remembered.messagesCount);
+  useEffect(() => {
+    Object.assign(remembered, { auth: isAuthenticated, firstName, userId, orders, payments, notifications, messagesCount,
+      unreadCounts, banned: accountBanStatus, suspended: accountSuspendedStatus, suspendedUntil });
+  }, [isAuthenticated, firstName, userId, orders, payments, notifications, messagesCount, unreadCounts,
+      accountBanStatus, accountSuspendedStatus, suspendedUntil]);
 
 
   const handleSearch = (e: React.FormEvent) => {
@@ -42,94 +60,73 @@ const [suspendedUntil, setSuspendedUntil] = useState<string | null>(null)
     navigate(`/digital-products?search=${encodeURIComponent(searchQuery)}`);
   };
 
-   const fetchMessagesFromId = async (orderId: string) => {
-  try {
-    const res = await axios.get(
-      `${import.meta.env.VITE_API_BASE_URL}/${orderId}`, {withCredentials:true}
-    );
-
-    const unseenFromSeller = res.data.filter(
-      (msg: any) => msg.seen_by_receiver === 0 && msg.sender_role === 'seller'
-    );
-
-    // console.log("Unseen messages from seller:", unseenFromSeller);
-
-    setMessagesCount(prev => ({
-      ...prev,
-      [orderId]: unseenFromSeller.length
+  // Unread seller messages per order chat, all chats fetched at once.
+  // shortcut: one request per order chat; a single "unread counts" endpoint would be lighter once users have many orders.
+  const fetchChatCounts = async (id: string) => {
+    const conversations = (await fetchMessages(id)) || [];
+    const counts = await Promise.all(conversations.map(async (c: any) => {
+      try {
+        const res = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/${c.order_id}`, { withCredentials: true });
+        return [c.order_id, res.data.filter((m: any) => m.seen_by_receiver === 0 && m.sender_role === "seller").length];
+      } catch {
+        return [c.order_id, 0];
+      }
     }));
-  } catch (err) {
-    console.error("Error fetching seller messages", err);
-  }
-};
+    setMessagesCount(Object.fromEntries(counts));
+  };
 
 const unreadConversationsCount = Object.values(messagesCount).filter(
   (count) => count > 0
 ).length;
-
-// console.log(unreadConversationsCount)
-
 
    const fetchMessages= async(sellerId: string)=>{
        try {
         const res = await axios.get(
           `${import.meta.env.VITE_API_BASE_URL}/conversations/${sellerId}`, {withCredentials:true}
         );
-       
         return res.data.conversations
       } catch (err) {
         console.error("Error fetching seller messages", err);
-      } finally {
-        // setLoading(false);
       }
   }
 
-
   useEffect(() => {
-    // console.log(isAuthenticated);
     const checkAuthStatus = async () => {
       try {
         const response = await authService.verifyUser();
         if (response.message === "Please log in again.") {
           setIsAuthenticated(false);
           return null;
-        } else {
-          //banning and suspension mechanism
-      const isSuspended = response?.acc_status === "Suspended";
-const isBanned = response?.acc_status === "Banned"; // suspended is its own state, not a ban
-setSuspendedUntil(response?.date_unsuspended || null);
-setAccountBanStatus(isBanned);
-setAccountSuspendedStatus(isSuspended);
-// console.log(accountBanStatus, accountSuspendedStatus)
-
-
-          setIsAuthenticated(true);
-           setUserId(response.id)
-          await  fetchNotifications(response.id)
-           await fetchOrders(response.id)
-          await  fetchPayments(response.id)
-           await fetchAllTickets(response.id)
-
-            const allOrdersWithMessages = await fetchMessages(response.id)
-        //  console.log(allOrdersWithMessages)
-         allOrdersWithMessages.forEach((item, i)=>{
-          fetchMessagesFromId(item.order_id)
-         })
         }
+        // banning and suspension: suspended is its own state, not a ban
+        setSuspendedUntil(response?.date_unsuspended || null);
+        setAccountBanStatus(response?.acc_status === "Banned");
+        setAccountSuspendedStatus(response?.acc_status === "Suspended");
+        setIsAuthenticated(true);
+        setUserId(response.id)
+        setFirstName(String(response.fullName || '').trim().split(/\s+/)[0])
+        // All at the same time, not one after another: each call to the live server takes about a second.
+        await Promise.all([fetchNotifications(response.id), fetchOrders(response.id), fetchPayments(response.id),
+          fetchChatCounts(response.id), fetchTicketCounts(response.id)]);
+        remembered.at = Date.now();
       } catch (error) {
         console.error("Authentication error", error);
         return null;
       }
     };
 
-    checkAuthStatus();
-    return live(checkAuthStatus, 15000); // many requests per run (one per order chat), so a slower pace
+    // Loaded moments ago on the previous page: show that and let the timer refresh it.
+    if (Date.now() - remembered.at > HEADER_POLL_MS / 2) checkAuthStatus();
+    return live(checkAuthStatus, HEADER_POLL_MS);
   }, []);
 
   const logout = async () =>{
     try {
       await authService.logout();
+      clearAuthStatus();
+      remembered.at = 0; // next login loads fresh
       setIsAuthenticated(false);
+      setOrders([]); setPayments([]); setNotifications([]); setMessagesCount({}); setUnreadCounts({});
       navigate("/login");
     } catch (error) {
       console.error("Logout error", error);
@@ -145,38 +142,23 @@ setAccountSuspendedStatus(isSuspended);
     // handle error
   }
 };
- const fetchAllTickets = async (id) => {
+// Unread support replies per ticket, all tickets fetched at once.
+const fetchTicketCounts = async (id) => {
   try {
-    const data = await ticketService.getUserTickets(id);
-    setAllTickets(data)
+    const tickets = (await ticketService.getUserTickets(id)) || [];
+    const counts = await Promise.all(tickets.map(async (t) => {
+      try {
+        const messages = await messageService.fetchMessages({ ticket_id: t.ticket_id });
+        return [t.ticket_id, messages.filter((msg) => msg.seen_by_user === 0).length];
+      } catch {
+        return [t.ticket_id, 0];
+      }
+    }));
+    setUnreadCounts(Object.fromEntries(counts.filter(([, n]) => n > 0)));
   } catch (error) {
     // handle error
   }
 };
-
-useEffect(() => {
-  const fetchUnreadCounts = async () => {
-    const counts: Record<string, number> = {};
-
-    for (const ticket of allTIckets) {
-      try {
-        const messages = await messageService.fetchMessages({ ticket_id: ticket.ticket_id });
-        const unseen = messages.filter((msg) => msg.seen_by_user === 0).length;
-        if (unseen > 0) {
-          counts[ticket.ticket_id] = unseen;
-        }
-      } catch (err) {
-        console.error("Error fetching messages for ticket", ticket.ticket_id, err);
-      }
-    }
-
-    setUnreadCounts(counts);
-  };
-
-  if (allTIckets.length > 0) {
-    fetchUnreadCounts();
-  }
-}, [allTIckets]);
 
 
    const fetchOrders = async (id: string) => {
@@ -226,17 +208,20 @@ useEffect(() => {
 </div> )}
 
       {/* Top dark navbar */}
-      <div className="bg-brand-900 text-white py-3">
-        <div className="container mx-auto px-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-sm truncate max-w-[200px] sm:max-w-none">
-            <span className="notranslate" translate="no">AccountsHub - Store</span>
+      <div className="bg-brand-900 text-white py-2">
+        <div className="container mx-auto px-4 flex items-center justify-between gap-2">
+          <div className="text-sm truncate min-w-0">
+            {isAuthenticated ? (
+              <span>Welcome back{firstName ? <>, <span className="font-semibold">{firstName}</span></> : ""} 👋</span>
+            ) : (
+              <span className="text-white/80">
+                <span className="hidden sm:inline">Buy verified social media accounts — </span>secure &amp; instant
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center space-x-2 sm:space-x-4">
+          <div className="flex items-center gap-1 sm:gap-3 shrink-0">
             <LanguageSwitcher className="text-white" />
-            <a href="#" className="text-sm flex items-center">
-              <span className="mr-1 hidden sm:inline">@accountshub</span>
-            </a>
 
             {!isAuthenticated && (
               <div className="flex items-center gap-2">
@@ -261,16 +246,36 @@ useEffect(() => {
               </div>
             )}
           {isAuthenticated && (
-  <div className="flex items-center space-x-3">
-    <Button
-      size="sm"
-      variant="ghost"
-      className="text-white hover:bg-white/10 border border-white/20 rounded-lg px-4 py-1 transition-all duration-200"
-      onClick={()=>logout()}
-    >
-      <LogOut className="h-4 w-4 mr-2" />
-      <span className="text-sm">Logout</span>
-    </Button>
+  <div className="flex items-center gap-1 sm:gap-2">
+    <Link to="/account">
+      <Button size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white rounded-lg px-2 sm:px-3">
+        <User className="h-4 w-4 sm:mr-2" />
+        <span className="text-sm hidden sm:inline">My Account</span>
+      </Button>
+    </Link>
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="text-white hover:bg-white/10 hover:text-white rounded-lg px-2 sm:px-3"
+          aria-label="Logout"
+        >
+          <LogOut className="h-4 w-4 sm:mr-2" />
+          <span className="text-sm hidden sm:inline">Logout</span>
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Log out?</AlertDialogTitle>
+          <AlertDialogDescription>You'll need to log in again to see your wallet, orders and chats.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Stay logged in</AlertDialogCancel>
+          <AlertDialogAction onClick={() => logout()}>Log out</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>
 )}
           </div>
@@ -360,7 +365,14 @@ useEffect(() => {
       {payments.length}
     </span>
   )}
-</Link> 
+</Link>
+
+<Link
+  to="/account"
+  className="text-sm font-medium text-gray-700 hover:text-blue-600 px-4 py-2"
+>
+  My Account
+</Link>
   </div>
 )}
                     <a

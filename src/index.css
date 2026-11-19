@@ -146,3 +146,9 @@
 body { top: 0 !important; }
 iframe.skiptranslate, .goog-te-banner-frame, #goog-gt-tt, .goog-te-balloon-frame { display: none !important; }
 .goog-text-highlight { background: none !important; box-shadow: none !important; }
+
+/* Hero: gentle bob for the decorative platform logos (only runs when the user allows motion). */
+@keyframes hero-float {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-10px) rotate(4deg); }
+}

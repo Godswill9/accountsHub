@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { getUserPayments } from '@/services/paymentService';
 import { toast } from '@/hooks/use-toast';
 import { authService } from "@/services/authService";
+import { Pager, usePaged } from "@/components/Pager";
 
 interface Payment {
   id: string;
@@ -114,13 +115,16 @@ useEffect(() => {
   
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleString('en-US', {
       year: 'numeric',
       month: 'short',
-      day: 'numeric'
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit'
     });
   };
   
+  const pg = usePaged(payments);
 return (
   <div className="min-h-screen flex flex-col">
     <Header />
@@ -164,7 +168,7 @@ return (
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
                 {payments.length > 0 ? (
-                  payments.map((payment) => (
+                  pg.rows.map((payment) => (
                   <tr
   key={payment.payment_id}
   className={`hover:bg-gray-50 ${!payment.seen_by_user ? 'bg-yellow-50 font-semibold' : ''}`}
@@ -217,6 +221,7 @@ return (
                 )}
               </tbody>
             </table>
+            <Pager {...pg} />
           </div>
         </div>
       )}

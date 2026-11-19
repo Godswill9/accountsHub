@@ -1,3 +1,4 @@
+import { findPlatform } from "@/lib/platforms";
 import wechatLogo from '../utils/wechat.png';
 import redditLogo from '../utils/reddit.jpg';
 import soundcloudLogo from '../utils/soundcloud.jpg';
@@ -37,6 +38,8 @@ const platformImages: { [key: string]: string } = {
 };
 
 export const getPlatformImage = (platformName: string): string => {
+  const known = findPlatform(platformName); // exact name first, so "Xbox"/"Kick" don't fuzzy-match something else
+  if (known) return known.icon || platformImages.default;
   const normalizedPlatform = platformName.toLowerCase().trim();
   for (const [platform, image] of Object.entries(platformImages)) {
     if (normalizedPlatform.includes(platform)) {
