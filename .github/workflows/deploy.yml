@@ -1,0 +1,36 @@
+# Push to main → GitHub builds the site and uploads dist/ to cPanel (accountshub.ng).
+# Needs repo secrets FTP_USERNAME / FTP_PASSWORD: a cPanel FTP account whose directory is this site's folder.
+name: Deploy to cPanel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # "Run workflow" button for a manual redeploy
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build # uses .env.production (public URLs only)
+
+      - name: Upload to cPanel
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: premium365-1.web-hosting.com # Namecheap's server name: its certificate matches, unlike ftp.accountshub.ng
+          protocol: ftps
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./dist/
+          server-dir: ./
