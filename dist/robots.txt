@@ -1,0 +1,23 @@
+User-agent: *
+Allow: /
+Disallow: /account
+Disallow: /wallet
+Disallow: /orders
+Disallow: /order/
+Disallow: /payment-history
+Disallow: /notifications
+Disallow: /tickets
+Disallow: /ticket
+Disallow: /chat/
+Disallow: /conversation/
+Disallow: /add-funds/
+Disallow: /create-order
+Disallow: /user-home
+Disallow: /success
+Disallow: /payment-success
+Disallow: /verify-payment
+Disallow: /error
+Disallow: /banned
+Disallow: /forgot-password
+
+Sitemap: https://accountshub.ng/sitemap.xml
